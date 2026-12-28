@@ -1,12 +1,16 @@
-import { buildPageList, collectPageLinks, makeLinkFilter } from "./links.js";
+import { buildPageList, collectPageLinks, makeLinkFilter, resolvePage } from "./links.js";
 
 const addon = globalThis.browser ?? globalThis.chrome;
-const sourceId = Number(new URL(location.href).searchParams.get("source"));
+const params = new URL(location.href).searchParams;
+const sourceId = Number(params.get("source"));
 const $ = (id) => document.getElementById(id);
 const urls = new Set();
 let busy = false;
 let stopRequested = false;
-let sourceHostname = "";
+let sourceOrigin = params.get("origin") ?? "";
+let resumeScan = false;
+
+class SourceAccessError extends Error {}
 
 function readSourceAddress() {
   return location.href;
@@ -65,8 +69,8 @@ async function runInSource(func, args = []) {
   let result;
   try {
     [result] = await addon.scripting.executeScript({ target: { tabId: sourceId }, func, args });
-  } catch {
-    throw new Error("Open the listing tab and click the Link List Exporter toolbar icon again to grant access.");
+  } catch (error) {
+    throw new SourceAccessError("Firefox couldn’t read the listing tab. Allow access here, or click the exporter icon from the listing tab again.", { cause: error });
   }
   if (result?.error || result?.result === undefined) {
     throw new Error("The source page could not be read. Try reopening the exporter from the listing.");
@@ -80,9 +84,21 @@ async function refreshSource() {
   if (!["http:", "https:"].includes(url.protocol)) {
     throw new Error("Open a website listing, then click the Link List Exporter toolbar icon.");
   }
-  sourceHostname = url.hostname;
+  if (sourceOrigin && url.origin !== sourceOrigin) {
+    throw new Error("The source tab has changed sites. Open the exporter from the listing tab again.");
+  }
+  sourceOrigin = url.origin;
   $("source").textContent = `Source tab · ${url.hostname}${url.pathname}`;
   return url;
+}
+
+function showError(error, retry = false) {
+  const canRestore = error instanceof SourceAccessError;
+  resumeScan = canRestore && retry;
+  $("status").textContent = error.message;
+  $("source-recovery").hidden = !canRestore;
+  $("allow-site").hidden = !sourceOrigin;
+  if (error.cause) console.warn(error.cause);
 }
 
 function renderOptions() {
@@ -126,18 +142,54 @@ function setBusy(value) {
 $("page-mode").addEventListener("change", renderOptions);
 $("link-mode").addEventListener("change", renderOptions);
 
+$("allow-site").addEventListener("click", async () => {
+  if (busy || !sourceOrigin) return;
+  const { protocol, hostname } = new URL(sourceOrigin);
+  $("allow-site").disabled = true;
+  try {
+    const allowed = await addon.permissions.request({ origins: [`${protocol}//${hostname}/*`] });
+    if (!allowed) {
+      $("status").textContent = "To use temporary access, go to the listing tab and click the exporter icon there.";
+      return;
+    }
+    if (resumeScan) {
+      $("scan-form").requestSubmit();
+      return;
+    }
+    await refreshSource();
+    $("source-recovery").hidden = true;
+    $("status").textContent = "Access restored. Choose your settings and scan the listing.";
+  } catch (error) {
+    showError(new SourceAccessError("Firefox couldn’t restore access. Go to the listing tab and click the exporter icon there.", { cause: error }), resumeScan);
+  } finally {
+    $("allow-site").disabled = false;
+  }
+});
+
+$("open-source").addEventListener("click", async () => {
+  try {
+    const tab = await addon.tabs.update(sourceId, { active: true });
+    await addon.windows.update(tab.windowId, { focused: true });
+  } catch {
+    $("status").textContent = "The listing tab is unavailable. Open the listing and click the exporter icon again.";
+  }
+});
+
 $("scan-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (busy) return;
   stopRequested = false;
   setBusy(true);
+  $("source-recovery").hidden = true;
   $("warnings").replaceChildren();
   $("warnings").hidden = true;
   $("status").textContent = "Reading the source tab…";
 
   try {
     const source = await refreshSource();
-    const matches = makeLinkFilter($("link-mode").value, $("match").value.trim(), source.href);
+    const linkMode = $("link-mode").value;
+    const example = $("match").value.trim();
+    const matches = makeLinkFilter(linkMode, example, source.href);
     const pages = buildPageList({
       mode: $("page-mode").value,
       pasted: $("pages").value,
@@ -149,6 +201,9 @@ $("scan-form").addEventListener("submit", async (event) => {
 
     source.hash = "";
     const excluded = new Set([source.href, ...pages]);
+    if (linkMode === "example" && excluded.has(resolvePage(example, source.href))) {
+      throw new Error("The example points to a listing page. Paste the link to one individual item, such as a video thumbnail link.");
+    }
     let added = 0;
     let scanned = 0;
     let failed = 0;
@@ -186,7 +241,7 @@ $("scan-form").addEventListener("submit", async (event) => {
       pending ? `${pending} ${pending === 1 ? "page was" : "pages were"} left unscanned.` : "",
     ].filter(Boolean).join(" ");
   } catch (error) {
-    $("status").textContent = error.message;
+    showError(error, true);
   } finally {
     setBusy(false);
   }
@@ -203,7 +258,8 @@ $("save").addEventListener("click", () => {
   const file = new Blob([`${$("output").value}\n`], { type: "text/plain;charset=utf-8" });
   const address = URL.createObjectURL(file);
   download.href = address;
-  download.download = `${sourceHostname || "collected"}-urls.txt`;
+  const hostname = sourceOrigin ? new URL(sourceOrigin).hostname : "collected";
+  download.download = `${hostname}-urls.txt`;
   download.click();
   setTimeout(() => URL.revokeObjectURL(address), 30000);
 });
@@ -229,6 +285,6 @@ try {
   await refreshSource();
 } catch (error) {
   $("source").textContent = "Source tab unavailable.";
-  $("status").textContent = error.message;
+  showError(error);
 }
 $("scan").disabled = false;

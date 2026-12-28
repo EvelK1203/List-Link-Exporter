@@ -1,3 +1,3 @@
-# Link List Exporter 1.0.0
+# Link List Exporter 1.0.1
 
-Firefox extension by EvelK. This snapshot includes the original [Firefox release ZIP](releases/link-list-exporter-firefox-1.0.0.zip) and its [extension source](extension/).
+Firefox extension by EvelK. This snapshot includes the original [Firefox release ZIP](releases/link-list-exporter-firefox-1.0.1.zip) and its [extension source](extension/).
