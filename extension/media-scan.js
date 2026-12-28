@@ -8,9 +8,10 @@ async function readHoster(address) {
       signal: AbortSignal.timeout(15000),
     });
     const type = mimeType(response.headers.get("content-type") ?? "");
-    if (response.ok && type === "video/mp4") {
+    const direct = response.ok && mp4Address(response.url || address, address, type);
+    if (direct) {
       void response.body?.cancel().catch(() => {});
-      return { direct: response.url || address };
+      return { direct };
     }
     if (!response.ok || (type && !["text/html", "application/xhtml+xml"].includes(type))) {
       void response.body?.cancel().catch(() => {});
@@ -107,8 +108,9 @@ export function setupMediaScan({ addon, getPages, readItem, listingBusy, onBusyC
       if (response.direct) {
         const direct = mp4Address(response.direct, address, "video/mp4");
         if (direct) results.add(direct);
+        else unsuccessful++;
       } else {
-        const { media, hosters } = mediaFromMarkup(response.markup, response.final);
+        const { media, hosters } = mediaFromMarkup(response.markup, response.final, response.liveSources);
         if (!media.size && !(discoverHosters && hosters.size)) unsuccessful++;
         for (const link of media) results.add(link);
         if (discoverHosters) {
@@ -126,22 +128,17 @@ export function setupMediaScan({ addon, getPages, readItem, listingBusy, onBusyC
     $("mp4-status").textContent = summary.join(" ");
   }
 
-  async function runScan(pages, reader, discoverHosters) {
+  $("find-mp4").addEventListener("click", async () => {
+    if (active || listingBusy()) return;
     setActive(true);
     try {
-      await scan(pages, reader, discoverHosters);
+      const pages = await getPages();
+      if (pages.length) await scan(pages, readItem, true);
     } catch (error) {
       $("mp4-status").textContent = error.message;
     } finally {
       setActive(false);
     }
-  }
-
-  $("find-mp4").addEventListener("click", async () => {
-    if (active || listingBusy()) return;
-    const pages = getPages();
-    if (!pages.length) return;
-    await runScan(pages, readItem, true);
   });
 
   $("scan-hosters").addEventListener("click", async () => {

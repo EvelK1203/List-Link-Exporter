@@ -14,16 +14,18 @@ export function mp4Address(value, base, type = "") {
   if (/^function\/\d+\//i.test(value?.trim() ?? "")) return "";
   const address = webAddress(value, base);
   if (!address) return "";
-  const { pathname } = new URL(address);
-  if (/\.(?:m3u8|mpd|m4s|ts)$/i.test(pathname)) return "";
-  if (/(?:^|\/)(?:init|initialization)(?:[-_.][\w.-]+)?\.mp4$/i.test(pathname)) return "";
+  const { pathname, searchParams } = new URL(address);
+  const names = [pathname, searchParams.get("file") ?? ""];
+  if (names.some((name) => /\.(?:m3u8|mpd|m4s|ts)$/i.test(name))) return "";
+  if (names.some((name) => /(?:^|\/)(?:init|initialization)(?:[-_.][\w.-]+)?\.mp4$/i.test(name))) return "";
   const mime = mimeType(type);
-  return mime === "video/mp4" || (["", "application/octet-stream"].includes(mime) && /\.mp4$/i.test(pathname))
+  const hasMp4Name = names.some((name) => /\.mp4$/i.test(name));
+  return mime === "video/mp4" || (["", "application/octet-stream"].includes(mime) && hasMp4Name)
     ? address
     : "";
 }
 
-export function mediaFromMarkup(markup, pageAddress) {
+export function mediaFromMarkup(markup, pageAddress, liveSources = []) {
   const template = document.createElement("template");
   template.innerHTML = markup;
   const root = template.content;
@@ -44,6 +46,7 @@ export function mediaFromMarkup(markup, pageAddress) {
     }
   }
 
+  for (const source of liveSources) add(source);
   for (const node of root.querySelectorAll("video, video source")) {
     const type = node.getAttribute("type") ?? "";
     add(node.getAttribute("src"), type);
@@ -63,6 +66,7 @@ export function mediaFromMarkup(markup, pageAddress) {
     "[data-embed-url]", "[data-hoster-url]", "a[data-hoster][href]",
     "a[data-embed][href]", "[class*='hoster' i] a[href]",
     "[id*='hoster' i] a[href]", "a[href*='.mp4' i]",
+    "a[href*='?file=']", "a[href*='&file=']",
   ].join(", ");
   for (const node of root.querySelectorAll(playerLinks)) {
     const player = node.matches("iframe, [data-embed-url], [data-hoster-url], [data-hoster], [data-embed], [class*='hoster' i] a, [id*='hoster' i] a");

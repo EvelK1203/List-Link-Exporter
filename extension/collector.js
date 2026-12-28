@@ -43,12 +43,16 @@ async function readListingPage(address, origin, media = false) {
         return { error: `HTTP ${response.status}`, stop: [401, 403, 429].includes(response.status) };
       }
       const type = response.headers.get("content-type") ?? "";
-      const declaredMp4 = /^video\/mp4(?:\s*;|$)/i.test(type);
-      const binaryMp4 = /^(?:application\/octet-stream(?:\s*;|$)|$)/i.test(type) &&
-        /\.mp4$/i.test(new URL(response.url || address).pathname);
-      if (media && (declaredMp4 || binaryMp4)) {
-        void response.body?.cancel().catch(() => {});
-        return { direct: response.url || address };
+      if (media) {
+        const finalAddress = new URL(response.url || address);
+        const names = [finalAddress.pathname, finalAddress.searchParams.get("file") ?? ""];
+        const declaredMp4 = /^video\/mp4(?:\s*;|$)/i.test(type);
+        const binaryMp4 = /^(?:application\/octet-stream(?:\s*;|$)|$)/i.test(type) &&
+          names.some((name) => /\.mp4$/i.test(name));
+        if (declaredMp4 || binaryMp4) {
+          void response.body?.cancel().catch(() => {});
+          return { direct: finalAddress.href };
+        }
       }
       if (type && !/^(text\/html|application\/xhtml\+xml)(\s*;|$)/i.test(type)) {
         if (media) void response.body?.cancel().catch(() => {});
@@ -77,7 +81,10 @@ async function readListingPage(address, origin, media = false) {
     }
   }
 
-  if (media) return { markup: document.documentElement.outerHTML, final };
+  if (media) {
+    const liveSources = Array.from(document.querySelectorAll("video"), (video) => video.currentSrc).filter(Boolean);
+    return { markup: document.documentElement.outerHTML, final, liveSources };
+  }
   const hrefs = Array.from(root.querySelectorAll("a[href], area[href]"), (link) => link.getAttribute("href"));
   return { hrefs, base, final };
 }
@@ -326,7 +333,17 @@ try {
 updateScanButtons();
 setupMediaScan({
   addon,
-  getPages: () => urls.size ? [...urls] : [sourceAddress].filter(Boolean),
+  async getPages() {
+    if (urls.size) return [...urls];
+    try {
+      const source = await refreshSource();
+      source.hash = "";
+      return [source.href];
+    } catch (error) {
+      showError(error);
+      throw error;
+    }
+  },
   async readItem(address) {
     const direct = mp4Address(address, address);
     if (direct) return { direct };
