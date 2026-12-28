@@ -28,9 +28,12 @@
           <textarea id="pages" rows="5" spellcheck="false" placeholder="One URL per line"></textarea>
         </div>
         <div id="numbered-options" hidden>
-          <label for="template">Page URL pattern</label>
-          <input id="template" type="text" spellcheck="false" placeholder="/listing/{page}/ or /listing?page={page}">
-          <p class="hint">Use <code>{page}</code> in place of the changing page number.</p>
+          <label for="template">Page URL or pattern</label>
+          <input id="template" type="text" spellcheck="false" placeholder="/listing/2/ or /listing?page=2" aria-describedby="page-pattern-hint">
+          <p id="page-pattern-hint" class="hint">Paste a numbered listing URL to detect <code>{page}</code> automatically when you scan.</p>
+          <div class="actions">
+            <button id="detect-page" class="secondary" type="button">Detect page number</button>
+          </div>
           <div class="range">
             <div>
               <label for="first">First page</label>

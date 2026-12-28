@@ -1,4 +1,4 @@
-import { buildPageList, collectPageLinks, makeLinkFilter, resolvePage } from "./links.js";
+import { buildPageList, collectPageLinks, detectPagePattern, makeLinkFilter, resolvePage } from "./links.js";
 
 const addon = globalThis.browser ?? globalThis.chrome;
 const params = new URL(location.href).searchParams;
@@ -8,6 +8,7 @@ const urls = new Set();
 let busy = false;
 let stopRequested = false;
 let sourceOrigin = params.get("origin") ?? "";
+let sourceAddress = "";
 let resumeScan = false;
 
 class SourceAccessError extends Error {}
@@ -88,8 +89,16 @@ async function refreshSource() {
     throw new Error("The source tab has changed sites. Open the exporter from the listing tab again.");
   }
   sourceOrigin = url.origin;
+  sourceAddress = url.href;
   $("source").textContent = `Source tab · ${url.hostname}${url.pathname}`;
   return url;
+}
+
+function fillPagePattern(base) {
+  const input = $("template");
+  const pattern = detectPagePattern(input.value.trim(), base);
+  input.value = pattern;
+  return pattern;
 }
 
 function showError(error, retry = false) {
@@ -142,6 +151,15 @@ function setBusy(value) {
 $("page-mode").addEventListener("change", renderOptions);
 $("link-mode").addEventListener("change", renderOptions);
 
+$("detect-page").addEventListener("click", async () => {
+  try {
+    fillPagePattern(sourceAddress || (await refreshSource()).href);
+    $("status").textContent = "Page pattern ready. Confirm your page range and scan.";
+  } catch (error) {
+    showError(error);
+  }
+});
+
 $("allow-site").addEventListener("click", async () => {
   if (busy || !sourceOrigin) return;
   const { protocol, hostname } = new URL(sourceOrigin);
@@ -187,13 +205,14 @@ $("scan-form").addEventListener("submit", async (event) => {
 
   try {
     const source = await refreshSource();
+    const mode = $("page-mode").value;
     const linkMode = $("link-mode").value;
     const example = $("match").value.trim();
     const matches = makeLinkFilter(linkMode, example, source.href);
     const pages = buildPageList({
-      mode: $("page-mode").value,
+      mode,
       pasted: $("pages").value,
-      template: $("template").value.trim(),
+      template: mode === "numbered" ? fillPagePattern(source.href) : "",
       first: $("first").valueAsNumber,
       last: $("last").valueAsNumber,
       includeOpen: $("include-open").checked,

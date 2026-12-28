@@ -1,4 +1,4 @@
-Link List Exporter 1.0.1 for Firefox
+Link List Exporter 1.0.2 for Firefox
 EvelK
 
 Temporary installation
@@ -18,10 +18,14 @@ Collecting links
 - URL contains text keeps links that include a word, path or query fragment.
 - Open page reads the page as displayed, including links loaded by scripts.
 - Paste listing URLs scans the supplied pages one by one on the open site.
-- Numbered pages substitutes {page} in the URL pattern. For a collection whose
-  first page ends in /videos/ and others end in /videos/2/, etc., open page 1,
-  type the full listing URL with {page}/ appended, use the range 2 to 11, and
-  leave Include the open page first checked.
+- Numbered pages accepts a numbered listing URL or a pattern with {page}.
+  Open page 1 and paste the address of page 2 into Page URL or pattern. Click
+  Detect page number to preview the pattern, or let Scan pages detect it.
+  Examples include /videos/2/?by=post_date when the open page is /videos/,
+  /listing/page/2/, and /listing?page=2. The detector preserves sorting and
+  other query parameters. If the number is unclear, enter {page} manually.
+  Set the first and last page numbers to scan. Leave Include the open page
+  first checked if the current listing should come before that range.
 - Open page can be repeated for sites with Load More, infinite scroll or
   pagination that only works in the live page. Load the next set of items in
   the same source tab, then click the add-on icon again and run another scan.

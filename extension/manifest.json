@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Link List Exporter",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "author": "EvelK",
   "description": "Collect matching links from one or more listing pages and save them as a text file.",
   "browser_specific_settings": {

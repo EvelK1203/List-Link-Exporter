@@ -19,6 +19,45 @@ function isWebLink(url, origin) {
     url.origin === origin && !url.username && !url.password;
 }
 
+export function detectPagePattern(value, base) {
+  if (value.includes("{page}")) return value;
+  if (!value) throw new Error("Paste a numbered listing page URL, such as the address of page 2.");
+
+  const url = new URL(resolvePage(value, base));
+  const sourcePath = new URL(base).pathname.replace(/\/$/, "");
+  const targetPath = url.pathname.replace(/\/$/, "");
+  const numericTail = /\/([1-9]\d*)(?=\/?$)/;
+  const pathNumber = numericTail.exec(url.pathname);
+  const listingPath = pathNumber ? url.pathname.slice(0, pathNumber.index) : null;
+  const matchesOpenListing = sourcePath === listingPath ||
+    (sourcePath !== targetPath && sourcePath.replace(numericTail, "") === listingPath);
+  const namedPage = /\/paged?(?:\/|[-_])?([1-9]\d*)(?=\/?$)/i.exec(url.pathname);
+  const pathPage = namedPage ?? (matchesOpenListing ? pathNumber : null);
+
+  const pageKeys = new Set(["page", "paged", "pg", "p", "pagenum", "pageno", "pagenumber"]);
+  const queryParts = url.search.slice(1).split("&");
+  const pageParameters = queryParts.flatMap((part, index) => {
+    const [[name, number] = []] = new URLSearchParams(part);
+    if (!name || !pageKeys.has(name.toLowerCase().replace(/[-_]/g, ""))) return [];
+    return [{ part, index, number }];
+  });
+  const queryPage = pageParameters.find(({ number }) => /^[1-9]\d*$/.test(number));
+
+  if (queryPage && (pathPage || pageParameters.length > 1)) {
+    throw new Error("More than one page number is possible. Replace the intended number with {page}.");
+  }
+  if (queryPage) {
+    queryParts[queryPage.index] = queryPage.part.slice(0, queryPage.part.indexOf("=") + 1) + "{page}";
+    return `${url.origin}${url.pathname}?${queryParts.join("&")}`;
+  }
+  if (pathPage) {
+    const end = pathPage.index + pathPage[0].length;
+    const start = end - pathPage[1].length;
+    return `${url.origin}${url.pathname.slice(0, start)}{page}${url.pathname.slice(end)}${url.search}`;
+  }
+  throw new Error("Page number unclear. Open the first listing page for comparison or insert {page} where the number goes.");
+}
+
 export function buildPageList({ mode, pasted, template, first, last, includeOpen }, base) {
   const current = resolvePage(base, base);
   if (mode === "open") return [current];
