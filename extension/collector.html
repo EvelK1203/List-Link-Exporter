@@ -83,6 +83,33 @@
       <p class="hint">Scans add to this list in order and skip duplicates.</p>
     </section>
   </div>
+  <section class="panel media-panel" aria-labelledby="media-heading">
+    <div class="results-head">
+      <h2 id="media-heading">MP4 links</h2>
+      <span id="mp4-count" class="count">0 MP4 URLs</span>
+    </div>
+    <p class="hint">Scan collected links or, when the list is empty, scan the open page.</p>
+    <div class="actions">
+      <button id="find-mp4" type="button" disabled>Find MP4s</button>
+      <button id="stop-mp4" type="button" class="secondary" hidden>Stop</button>
+      <button id="save-mp4" type="button" class="secondary" disabled>Save MP4 links</button>
+    </div>
+    <p id="mp4-status" class="status" role="status"></p>
+    <ul id="mp4-warnings" class="warnings" hidden></ul>
+    <textarea id="mp4-output" rows="5" readonly spellcheck="false" aria-label="MP4 URLs" placeholder="MP4 URLs will appear here."></textarea>
+    <details id="hoster-options" hidden>
+      <summary>Hoster links</summary>
+      <fieldset id="hoster-controls">
+        <p class="hint">Select hosters to scan, or open a player link to start playback yourself.</p>
+        <ul id="hoster-list" class="hoster-list"></ul>
+        <button id="scan-hosters" type="button" class="secondary">Scan selected hosters</button>
+      </fieldset>
+    </details>
+    <div class="actions">
+      <button id="enable-capture" type="button" class="secondary">Enable playback capture</button>
+    </div>
+    <p id="capture-instructions" class="hint" hidden>On a video page, open Firefox Network Monitor with <kbd>Ctrl+Shift+E</kbd>, start playback, then switch to the <strong>MP4 Links</strong> tab in Developer Tools.</p>
+  </section>
 </main>
 </body>
 </html>

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MP4 Links</title>
+  <link rel="stylesheet" href="collector.css">
+  <script type="module" src="capture.js"></script>
+</head>
+<body class="capture-panel">
+  <div class="results-head">
+    <h2>Playback capture</h2>
+    <span id="capture-count" class="count">0 MP4 URLs</span>
+  </div>
+  <p class="hint">Open the Network tab once, then play the video. This list can collect MP4 URLs as you visit more videos in the same browser tab.</p>
+  <div class="actions">
+    <button id="read-network" type="button">Read Network log</button>
+    <button id="save-capture" type="button" class="secondary" disabled>Save MP4 links</button>
+    <button id="copy-capture" type="button" class="secondary" disabled>Copy</button>
+  </div>
+  <p id="capture-status" class="status" role="status"></p>
+  <textarea id="capture-output" rows="6" readonly spellcheck="false" aria-label="Captured MP4 URLs" placeholder="Play a video to capture its MP4 request."></textarea>
+</body>
+</html>

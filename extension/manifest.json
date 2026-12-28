@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Link List Exporter",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "author": "EvelK",
-  "description": "Collect matching links from one or more listing pages and save them as a text file.",
+  "description": "Collect links and MP4 addresses and save them as a text file.",
   "browser_specific_settings": {
     "gecko": {
       "id": "link-list-exporter@evelk",
@@ -14,7 +14,9 @@
     }
   },
   "permissions": ["activeTab", "scripting", "storage"],
+  "optional_permissions": ["devtools"],
   "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "devtools_page": "devtools.html",
   "action": {
     "default_title": "Link List Exporter"
   },

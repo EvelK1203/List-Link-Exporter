@@ -1,4 +1,6 @@
 import { buildPageList, collectPageLinks, detectPagePattern, makeLinkFilter, resolvePage } from "./links.js";
+import { downloadUrlList, mp4Address } from "./media.js";
+import { setupMediaScan } from "./media-scan.js";
 
 const addon = globalThis.browser ?? globalThis.chrome;
 const params = new URL(location.href).searchParams;
@@ -6,6 +8,7 @@ const sourceId = Number(params.get("source"));
 const $ = (id) => document.getElementById(id);
 const urls = new Set();
 let busy = false;
+let mediaBusy = false;
 let stopRequested = false;
 let sourceOrigin = params.get("origin") ?? "";
 let sourceAddress = "";
@@ -17,7 +20,7 @@ function readSourceAddress() {
   return location.href;
 }
 
-async function readListingPage(address, origin) {
+async function readListingPage(address, origin, media = false) {
   if (location.origin !== origin) {
     return { error: "The source tab changed sites. Reopen the exporter from the listing.", stop: true };
   }
@@ -36,16 +39,28 @@ async function readListingPage(address, origin) {
         signal: AbortSignal.timeout(15000),
       });
       if (!response.ok) {
+        if (media) void response.body?.cancel().catch(() => {});
         return { error: `HTTP ${response.status}`, stop: [401, 403, 429].includes(response.status) };
       }
       const type = response.headers.get("content-type") ?? "";
+      const declaredMp4 = /^video\/mp4(?:\s*;|$)/i.test(type);
+      const binaryMp4 = /^(?:application\/octet-stream(?:\s*;|$)|$)/i.test(type) &&
+        /\.mp4$/i.test(new URL(response.url || address).pathname);
+      if (media && (declaredMp4 || binaryMp4)) {
+        void response.body?.cancel().catch(() => {});
+        return { direct: response.url || address };
+      }
       if (type && !/^(text\/html|application\/xhtml\+xml)(\s*;|$)/i.test(type)) {
+        if (media) void response.body?.cancel().catch(() => {});
         return { error: "Expected an HTML listing page." };
       }
 
+      const markup = await response.text();
+      if (media) return { markup, final: response.url };
+
       // Keep fetched markup inert, including any scripts and resource references.
       const template = document.createElement("template");
-      template.innerHTML = await response.text();
+      template.innerHTML = markup;
       root = template.content;
       final = response.url;
       base = final;
@@ -62,6 +77,7 @@ async function readListingPage(address, origin) {
     }
   }
 
+  if (media) return { markup: document.documentElement.outerHTML, final };
   const hrefs = Array.from(root.querySelectorAll("a[href], area[href]"), (link) => link.getAttribute("href"));
   return { hrefs, base, final };
 }
@@ -91,6 +107,7 @@ async function refreshSource() {
   sourceOrigin = url.origin;
   sourceAddress = url.href;
   $("source").textContent = `Source tab · ${url.hostname}${url.pathname}`;
+  updateScanButtons();
   return url;
 }
 
@@ -130,6 +147,12 @@ function renderResults() {
   $("output").value = [...urls].join("\n");
   $("count").textContent = `${size.toLocaleString()} ${size === 1 ? "URL" : "URLs"}`;
   for (const id of ["save", "copy", "clear"]) $(id).disabled = !size;
+  updateScanButtons();
+}
+
+function updateScanButtons() {
+  $("scan").disabled = busy || mediaBusy;
+  $("find-mp4").disabled = busy || mediaBusy || (!urls.size && !sourceAddress);
 }
 
 function addWarning(address, warning) {
@@ -143,7 +166,7 @@ function addWarning(address, warning) {
 function setBusy(value) {
   busy = value;
   $("settings").disabled = value;
-  $("scan").disabled = value;
+  updateScanButtons();
   $("stop").hidden = !value;
   $("stop").disabled = false;
 }
@@ -195,7 +218,7 @@ $("open-source").addEventListener("click", async () => {
 
 $("scan-form").addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (busy) return;
+  if (busy || mediaBusy) return;
   stopRequested = false;
   setBusy(true);
   $("source-recovery").hidden = true;
@@ -273,14 +296,8 @@ $("stop").addEventListener("click", () => {
 });
 
 $("save").addEventListener("click", () => {
-  const download = document.createElement("a");
-  const file = new Blob([`${$("output").value}\n`], { type: "text/plain;charset=utf-8" });
-  const address = URL.createObjectURL(file);
-  download.href = address;
   const hostname = sourceOrigin ? new URL(sourceOrigin).hostname : "collected";
-  download.download = `${hostname}-urls.txt`;
-  download.click();
-  setTimeout(() => URL.revokeObjectURL(address), 30000);
+  downloadUrlList(urls, `${hostname}-urls.txt`);
 });
 
 $("copy").addEventListener("click", async () => {
@@ -306,4 +323,23 @@ try {
   $("source").textContent = "Source tab unavailable.";
   showError(error);
 }
-$("scan").disabled = false;
+updateScanButtons();
+setupMediaScan({
+  addon,
+  getPages: () => urls.size ? [...urls] : [sourceAddress].filter(Boolean),
+  async readItem(address) {
+    const direct = mp4Address(address, address);
+    if (direct) return { direct };
+    try {
+      return await runInSource(readListingPage, [address, sourceOrigin, true]);
+    } catch (error) {
+      showError(error);
+      return { error: error.message, stop: true };
+    }
+  },
+  listingBusy: () => busy,
+  onBusyChange(value) {
+    mediaBusy = value;
+    updateScanButtons();
+  },
+});

@@ -59,7 +59,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .clear { margin-left: auto; }
 .count { font-size: .9rem; color: var(--muted); }
 .results-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
-#output { display: block; min-height: 335px; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
+#output, #mp4-output, #capture-output { display: block; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
+#output { min-height: 335px; }
+#mp4-output, #capture-output { margin-top: 12px; }
+.media-panel { margin-top: 20px; }
+.media-panel details { margin-top: 14px; }
+.media-panel summary { cursor: pointer; font-weight: 650; }
+.hoster-list { max-height: 220px; overflow: auto; padding-left: 22px; }
+.hoster-list li { overflow-wrap: anywhere; }
+.hoster-list a { color: var(--primary); }
+.capture-panel { padding: 16px; }
 .status { margin: 9px 0 0; }
 .status:empty { display: none; }
 .warnings { color: var(--warning); font-size: .87rem; padding-left: 19px; margin: 8px 0 0;

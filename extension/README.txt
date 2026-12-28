@@ -1,4 +1,4 @@
-Link List Exporter 1.0.2 for Firefox
+Link List Exporter 1.1.0 for Firefox
 EvelK
 
 Temporary installation
@@ -32,6 +32,22 @@ Collecting links
   Successful scans add to the list in the same collector tab.
 - Save .txt writes one unique URL per line. Copy puts the current list on the
   clipboard. The list is kept in the collector tab until that tab is closed.
+
+Finding MP4 links
+1. Collect the video page links, then click Find MP4s. With an empty list,
+   the button scans the open page. Save MP4 links exports the results as text.
+2. If the scan finds an embedded player, expand Hoster links. Select the
+   hosts you want to scan and approve access to those hosts in Firefox.
+3. When a player provides its MP4 URL during playback, click Enable playback
+   capture. On the video page, open Firefox Network Monitor with Ctrl+Shift+E,
+   select the hoster and play the video. Switch to MP4 Links in Developer
+   Tools and click Read Network log if you need to refresh the results.
+   The panel collects MP4 requests across videos played in that browser tab.
+   Click Save MP4 links to export the playback results.
+
+MP4 output includes the full URL and query string. A hoster may expire links
+or require the original browser session. HLS and DASH can deliver a stream
+as segments. The MP4 export is for individual media file URLs.
 
 Restoring access after navigating or reloading
 - If Firefox loses access to the listing tab, click Allow access to this site
