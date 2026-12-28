@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Link List Exporter</title>
+  <link rel="stylesheet" href="collector.css">
+  <script type="module" src="collector.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Link List Exporter</h1>
+    <p id="source" class="muted">Reading the source tab…</p>
+  </header>
+  <div class="layout">
+    <form id="scan-form" class="panel">
+      <fieldset id="settings">
+        <legend>Scan settings</legend>
+        <label for="page-mode">Pages to scan</label>
+        <select id="page-mode">
+          <option value="open">Open page</option>
+          <option value="paste">Paste listing URLs</option>
+          <option value="numbered">Numbered pages</option>
+        </select>
+        <div id="paste-options" hidden>
+          <label for="pages">Listing page URLs</label>
+          <textarea id="pages" rows="5" spellcheck="false" placeholder="One URL per line"></textarea>
+        </div>
+        <div id="numbered-options" hidden>
+          <label for="template">Page URL pattern</label>
+          <input id="template" type="text" spellcheck="false" placeholder="/listing/{page}/ or /listing?page={page}">
+          <p class="hint">Use <code>{page}</code> in place of the changing page number.</p>
+          <div class="range">
+            <div>
+              <label for="first">First page</label>
+              <input id="first" type="number" value="2" min="1" step="1">
+            </div>
+            <div>
+              <label for="last">Last page</label>
+              <input id="last" type="number" value="2" min="1" step="1">
+            </div>
+          </div>
+          <label class="check"><input id="include-open" type="checkbox" checked> Include the open page first</label>
+        </div>
+        <label for="link-mode">Links to keep</label>
+        <select id="link-mode">
+          <option value="example">Match an example URL</option>
+          <option value="contains">URL contains text</option>
+          <option value="all">All links on this site</option>
+        </select>
+        <div id="match-options">
+          <label for="match" id="match-label">Example item URL</label>
+          <input id="match" type="text" spellcheck="false" placeholder="https://example.com/videos/123/item/">
+          <p class="hint" id="match-hint">Matches the same path structure, allowing the item number and final path segment to vary.</p>
+        </div>
+      </fieldset>
+      <div class="actions">
+        <button id="scan" type="submit" disabled>Scan pages</button>
+        <button id="stop" class="secondary" type="button" hidden>Stop</button>
+      </div>
+      <p id="status" class="status" role="status"></p>
+      <ul id="warnings" class="warnings" hidden></ul>
+    </form>
+    <section class="panel results" aria-labelledby="results-heading">
+      <div class="results-head">
+        <h2 id="results-heading">Collected links</h2>
+        <span id="count" class="count">0 URLs</span>
+      </div>
+      <textarea id="output" readonly spellcheck="false" aria-label="Collected URLs" placeholder="Your URLs will appear here, one per line."></textarea>
+      <div class="actions">
+        <button id="save" type="button" disabled>Save .txt</button>
+        <button id="copy" class="secondary" type="button" disabled>Copy</button>
+        <button id="clear" class="secondary clear" type="button" disabled>Clear</button>
+      </div>
+      <p class="hint">Scans add to this list in order and skip duplicates.</p>
+    </section>
+  </div>
+</main>
+</body>
+</html>
