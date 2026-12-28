@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Link List Exporter",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "author": "EvelK",
   "description": "Collect links and MP4 addresses and save them as a text file.",
   "browser_specific_settings": {
@@ -14,7 +14,7 @@
     }
   },
   "permissions": ["activeTab", "scripting", "storage"],
-  "optional_permissions": ["devtools"],
+  "optional_permissions": ["devtools", "webRequest"],
   "optional_host_permissions": ["http://*/*", "https://*/*"],
   "devtools_page": "devtools.html",
   "action": {

@@ -1,4 +1,4 @@
-Link List Exporter 1.1.1 for Firefox
+Link List Exporter 1.2.0 for Firefox
 EvelK
 
 Temporary installation
@@ -34,6 +34,20 @@ Collecting links
   clipboard. The list is kept in the collector tab until that tab is closed.
 
 Finding MP4 links
+To process a list automatically, collect your video page URLs and select
+Resolve MP4 batch. Approve the Firefox prompt once for the selected hosts.
+The batch checks page markup first. For an unresolved page it reuses one
+muted Firefox tab and tries the normal player. It moves on after a timeout
+and closes the playback tab when it finishes. Save MP4 links exports the
+results. Save unresolved links exports pages that still need attention.
+
+Batch media hosts contains the CDN to watch for the final MP4 response.
+CamWhores and SupJav start with the CDN hostnames seen in the examples.
+For other players you can add HTTPS hostnames separated by commas. If you
+have already selected hosts in Hoster links, the batch checks their frames
+where Firefox grants access. Players requiring manual interaction or serving
+only HLS/DASH can remain unresolved.
+
 1. Collect the video page links, then click Find MP4s. With an empty list,
    the button scans the open page, including the active video source. Some
    players set that source when you press Play. Save MP4 links exports the

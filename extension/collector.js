@@ -160,6 +160,7 @@ function renderResults() {
 function updateScanButtons() {
   $("scan").disabled = busy || mediaBusy;
   $("find-mp4").disabled = busy || mediaBusy || (!urls.size && !sourceAddress);
+  $("resolve-mp4-batch").disabled = $("find-mp4").disabled;
 }
 
 function addWarning(address, warning) {
@@ -333,6 +334,8 @@ try {
 updateScanButtons();
 setupMediaScan({
   addon,
+  sourceId,
+  getSourceOrigin: () => sourceOrigin,
   async getPages() {
     if (urls.size) return [...urls];
     try {

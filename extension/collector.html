@@ -88,15 +88,23 @@
       <h2 id="media-heading">MP4 links</h2>
       <span id="mp4-count" class="count">0 MP4 URLs</span>
     </div>
-    <p class="hint">Scan collected links or, when the list is empty, scan the open page.</p>
+    <p class="hint">Resolve MP4 batch opens one muted playback tab for videos that need to load their player. With an empty list, the scan checks the open page.</p>
     <div class="actions">
       <button id="find-mp4" type="button" disabled>Find MP4s</button>
+      <button id="resolve-mp4-batch" type="button" disabled>Resolve MP4 batch</button>
       <button id="stop-mp4" type="button" class="secondary" hidden>Stop</button>
       <button id="save-mp4" type="button" class="secondary" disabled>Save MP4 links</button>
+      <button id="save-unresolved" type="button" class="secondary" hidden>Save unresolved links</button>
     </div>
     <p id="mp4-status" class="status" role="status"></p>
     <ul id="mp4-warnings" class="warnings" hidden></ul>
     <textarea id="mp4-output" rows="5" readonly spellcheck="false" aria-label="MP4 URLs" placeholder="MP4 URLs will appear here."></textarea>
+    <details>
+      <summary>Batch media hosts</summary>
+      <label for="batch-media-hosts">Additional HTTPS hostnames</label>
+      <input id="batch-media-hosts" type="text" spellcheck="false" placeholder="cdn.example.com" aria-describedby="batch-host-hint">
+      <p id="batch-host-hint" class="hint">Separate hostnames with commas. Include the video CDN to capture its final MP4 request.</p>
+    </details>
     <details id="hoster-options" hidden>
       <summary>Hoster links</summary>
       <fieldset id="hoster-controls">
